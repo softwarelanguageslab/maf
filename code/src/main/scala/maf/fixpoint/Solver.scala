@@ -17,10 +17,7 @@ case class Metric(name: String, result: Double)
  *
  * (It is not a member of `Analysis`, so that a fixpoint algorithm can implement it with a class, and so that analyses do not depend on solvers.)
  */
-trait Solver[A <: Analysis[?]]:
-
-    /** The analysis that this solver solves. */
-    val analysis: A
+trait Solver[A <: Analysis[?]](val analysis: A):
 
     /**
      * Solves the analysis until it reaches the least fixpoint or the given timeout, whichever comes first. Another call resumes where this one stopped.

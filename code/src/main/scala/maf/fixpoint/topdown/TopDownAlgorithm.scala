@@ -35,7 +35,7 @@ object TopDownAlgorithm extends FixpointAlgorithm:
     def solver[E <: Expression](anl: Analysis[E], prg: E): Solver[anl.type] = TopDownSolver[E, anl.type](anl, prg)
 
 /**
- * A solver of `analysis` for the program `prg`, which uses TD.
+ * A solver of the analysis `anl` for the program `prg`, which uses TD.
  *
  * It keeps two invariants, which hold between its steps (a step can break them for a moment, e.g., `spawn` until the spawned component is called):
  *   - A stable component is up to date: the dependencies that its latest analysis (or its analysis in progress) read still have the values that it
@@ -47,7 +47,7 @@ object TopDownAlgorithm extends FixpointAlgorithm:
  * When the initial component is stable and no component is called, the components that are reachable from it (the ones of the solution) are therefore
  * stable, and up to date: analyzing them again would read the same values, spawn the same components, and write values that are already joined in.
  */
-private class TopDownSolver[E <: Expression, A <: Analysis[E]](val analysis: A, prg: E) extends Solver[A]:
+private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A](anl):
     import analysis.{Component, Dependency}
 
     // the component of the program, which the analysis starts from

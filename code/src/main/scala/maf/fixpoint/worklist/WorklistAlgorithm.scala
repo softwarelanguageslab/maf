@@ -26,8 +26,8 @@ object LIFOWorklistAlgorithm extends WorklistAlgorithm[LIFOWorklist]
 /** A worklist algorithm that analyzes the components in an arbitrary order. */
 object RandomWorklistAlgorithm extends WorklistAlgorithm[RandomWorklist]
 
-/** A solver of `analysis` for the program `prg`, which uses a worklist of type `W`. */
-private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](val analysis: A, prg: E) extends Solver[A]:
+/** A solver of the analysis `anl` for the program `prg`, which uses a worklist of type `W`. */
+private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A](anl):
     import analysis.{Component, Dependency}
 
     // the component of the program, which the analysis starts from
