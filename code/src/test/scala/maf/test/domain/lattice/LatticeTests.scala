@@ -492,3 +492,5 @@ class ConstantPropagationRealTest
     extends RealLatticeTest[ConstantPropagation.R, Concrete.B, ConstantPropagation.I, ConstantPropagation.S](ConstantPropagationRealGenerator)
 class ConstantPropagationCharTest extends CharLatticeTest[ConstantPropagation.C](ConstantPropagationCharGenerator)
 class ConstantPropagationSymbolTest extends SymbolLatticeTest[ConstantPropagation.Sym](ConstantPropagationSymbolGenerator)
+
+class SubsumptionSetTest extends LatticeTest[Set[Set[Int]]](SubsumptionSetGenerator)(using SubsumptionSetGenerator.lattice)

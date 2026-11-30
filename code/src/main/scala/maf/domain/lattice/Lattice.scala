@@ -69,16 +69,16 @@ object Lattice:
 
     /**
      * Sets ordered by subsumption, given an order on their elements: a set subsumes another one if one of its elements subsumes each of the elements of
-     * the other. Joining two sets keeps the elements of the second set, and the elements of the first set that none of the second set subsumes, so
-     * that joining a set into a set that subsumes it gives the latter.
+     * the other. Joining two sets keeps the elements of their union that no other element of it strictly subsumes, so that the join is commutative,
+     * and joining a set that consists of such maximal elements with a set that it subsumes gives the former.
      */
     class SubsumptionSetLattice[A](elementSubsumes: (A, A) => Boolean) extends Lattice[Set[A]]:
         def show(x: Set[A]): String = x.mkString("{", ",", "}")
         def top = throw LatticeTopUndefined
         def bottom: Set[A] = Set.empty
         def join(x: Set[A], y: => Set[A]): Set[A] =
-            val ys = y
-            ys ++ x.filterNot(a => ys.exists(b => b == a || elementSubsumes(b, a)))
+            val xy = x ++ y
+            xy.filterNot(a => xy.exists(b => b != a && elementSubsumes(b, a) && !elementSubsumes(a, b)))
         // (checking for equality first is faster when the elements share their parts)
         def subsumes(x: Set[A], y: => Set[A]): Boolean = y.forall(b => x.exists(a => a == b || elementSubsumes(a, b)))
         def eql[B: BoolLattice](x: Set[A], y: Set[A]) = ???

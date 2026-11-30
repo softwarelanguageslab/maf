@@ -99,3 +99,18 @@ object ConstantPropagationIntGenerator extends ConstantPropagationGenerator[BigI
 object ConstantPropagationRealGenerator extends ConstantPropagationGenerator[Double](Generators.double)
 object ConstantPropagationCharGenerator extends ConstantPropagationGenerator[Char](Generators.char)
 object ConstantPropagationSymbolGenerator extends ConstantPropagationGenerator[String](Generators.sym)(ConstantPropagation.L.symCP)
+
+/**
+ * Values of a subsumption set lattice of which the elements are sets of small numbers, ordered by inclusion. The values that it generates consist of
+ * maximal elements only (as the values that its join returns).
+ */
+object SubsumptionSetGenerator extends LatticeGenerator[Set[Set[Int]]]:
+    val lattice: Lattice[Set[Set[Int]]] = Lattice.SubsumptionSetLattice[Set[Int]]((a, b) => b.subsetOf(a))
+    private def maximal(s: Set[Set[Int]]): Set[Set[Int]] = s.filterNot(a => s.exists(b => b != a && a.subsetOf(b)))
+    private val element: Gen[Set[Int]] = Gen.containerOf[Set, Int](Gen.choose(0, 4))
+    def any = Gen.resize(6, Gen.containerOf[Set, Set[Int]](element)).map(maximal)
+    // the sets that `l` subsumes: some elements of `l`, of which some numbers are left out
+    def le(l: Set[Set[Int]]) =
+        Gen.someOf(l).flatMap { elements =>
+            elements.foldLeft(Gen.const(Set.empty[Set[Int]])) { (gen, e) => for s <- gen; ns <- Gen.someOf(e) yield s + ns.toSet }.map(maximal)
+        }
