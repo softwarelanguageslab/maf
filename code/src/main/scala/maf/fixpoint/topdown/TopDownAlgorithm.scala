@@ -1,6 +1,7 @@
-package maf.fixpoint
+package maf.fixpoint.topdown
 
 import maf.analysis.Analysis
+import maf.fixpoint.{FixpointAlgorithm, Metric, Solver}
 import maf.syntax.Expression
 import maf.util.Timeout
 

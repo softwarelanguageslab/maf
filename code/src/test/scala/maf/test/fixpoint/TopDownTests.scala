@@ -6,6 +6,7 @@ import maf.analysis.{Analysis, AnalysisResults}
 import maf.domain.lattice.Lattice
 import maf.domain.scheme.SchemeDomain
 import maf.fixpoint.*
+import maf.fixpoint.topdown.TopDownAlgorithm
 import maf.fixpoint.worklist.FIFOWorklistAlgorithm
 import maf.runners.SchemeAnalyses
 import maf.syntax.{Expression, Position, Source}
