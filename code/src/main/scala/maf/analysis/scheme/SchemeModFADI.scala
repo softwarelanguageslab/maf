@@ -192,7 +192,7 @@ trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[Sc
         given lattice: Lattice[Set[Val]] = positionLattice
     lazy val positionLattice: Lattice[Set[Val]] = Lattice.setLattice
 
-    def resultsPerPos(solver: Solver[this.type]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
+    def resultsPerPos(solver: Solver[this.type, ?]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
 
     private def record(anl: Anl, adr: Adr, vlu: Val): Unit = adr match
         case _: VarAddr[_] | _: PtrAddr[_] => anl.set(PositionDependency(adr.pos), Set(vlu))

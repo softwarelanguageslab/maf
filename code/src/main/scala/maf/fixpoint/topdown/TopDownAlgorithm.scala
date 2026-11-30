@@ -32,7 +32,7 @@ import maf.util.Timeout
  * overflow the stack (typically one that would time out with a worklist algorithm).
  */
 object TopDownAlgorithm extends FixpointAlgorithm:
-    def solver[E <: Expression](anl: Analysis[E], prg: E): Solver[anl.type] = TopDownSolver[E, anl.type](anl, prg)
+    def solver[E <: Expression](anl: Analysis[E], prg: E): Solver[anl.type, E] = TopDownSolver[E, anl.type](anl, prg)
 
 /**
  * A solver of the analysis `anl` for the program `prg`, which uses TD.
@@ -47,11 +47,8 @@ object TopDownAlgorithm extends FixpointAlgorithm:
  * When the initial component is stable and no component is called, the components that are reachable from it (the ones of the solution) are therefore
  * stable, and up to date: analyzing them again would read the same values, spawn the same components, and write values that are already joined in.
  */
-private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A](anl):
+private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A, E](anl, prg):
     import analysis.{Component, Dependency}
-
-    // the component of the program, which the analysis starts from
-    private val initial = analysis.initialComponent(prg)
 
     /** The values of the dependencies that were written (the others are still at the bottom of their lattice). */
     private var values: Map[Dependency, Any] = Map()
@@ -65,10 +62,6 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
     /** For every dependency, the components that read it. */
     private var readers: Map[Dependency, Set[Component]] = Map().withDefaultValue(Set.empty)
 
-    /** For every component, the components that its latest analysis (or its analysis in progress) spawned, and the dependencies that it wrote. */
-    private var spawned: Map[Component, Set[Component]] = Map().withDefaultValue(Set.empty)
-    private var written: Map[Component, Set[Dependency]] = Map().withDefaultValue(Set.empty)
-
     /** For every component, the components whose latest analysis spawned it (or whose analysis in progress did so far). */
     private var spawners: Map[Component, Set[Component]] = Map().withDefaultValue(Set.empty)
 
@@ -78,11 +71,9 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
             called += cmp
             while !stable(cmp) do
                 stable += cmp
+                // forget the components that its previous analysis spawned
                 for other <- spawned(cmp) do spawners += other -> (spawners(other) - cmp)
-                spawned -= cmp
-                val state = State(cmp)
-                analyzeComponent(cmp, state)
-                written += cmp -> state.writes
+                analyzeComponent(cmp, State(cmp))
             called -= cmp
 
     /** Makes `cmps` unstable, and transitively the components that spawned them, up to the ones that are being solved. */
@@ -93,17 +84,13 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
 
     /** An analysis state for the analysis of `cmp`, which changes the global analysis state right away. */
     private class State(cmp: Component) extends analysis.AnalysisState:
-        // the dependencies that this analysis writes
-        var writes: Set[Dependency] = Set.empty
         def spawn(other: Component): Unit =
-            spawned += cmp -> (spawned(cmp) + other)
             spawners += other -> (spawners(other) + cmp)
             solveComponent(other)
         def get(dep: Dependency): dep.Value =
             readers += dep -> (readers(dep) + cmp)
             value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
-            writes += dep
             val old = value(dep)
             val upd = dep.lattice.join(old, vlu)
             if upd != old then
@@ -117,5 +104,3 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
     def value(dep: Dependency): dep.Value = values.get(dep) match
         case Some(vlu) => vlu.asInstanceOf[dep.Value]
         case None      => dep.lattice.bottom
-    def components: Set[Component] = Solver.reachable(initial, spawned)
-    def dependencies: Set[Dependency] = components.flatMap(written).filter(values.contains)

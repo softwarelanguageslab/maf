@@ -89,7 +89,7 @@ trait SchemeSoundnessTests extends SchemeBenchmarkTests:
                 System.gc()
                 alert(s"Concrete evaluation of $benchmark failed with $e")
         posResults
-    protected def runAnalysis(anl: Analysis)(program: SchemeExp[Named] & Preluded, benchmark: Benchmark): Solver[anl.type] =
+    protected def runAnalysis(anl: Analysis)(program: SchemeExp[Named] & Preluded, benchmark: Benchmark): Solver[anl.type, ?] =
         try
             // analyze the program using the analysis under test
             val (ellapsed, timeout) = Timer.time(analysisTimeout(benchmark))
@@ -135,7 +135,7 @@ trait SchemeSoundnessTests extends SchemeBenchmarkTests:
 
     protected def compareResults(
         analysis: Analysis
-      )(solver: Solver[analysis.type],
+      )(solver: Solver[analysis.type, ?],
         concreteResults: Map[Option[Position], Set[Value]],
         message: String = ""
       ): Unit =

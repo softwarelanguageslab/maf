@@ -166,7 +166,7 @@ abstract class PrecisionBenchmarks[Num: IntLattice, Rea: RealLattice, Bln: BoolL
      * @return
      *   a ResultMap containing the context-insensitive results for that analysis
      */
-    protected def extract(analysis: Analysis)(solver: Solver[analysis.type]): ResultMap =
+    protected def extract(analysis: Analysis)(solver: Solver[analysis.type, ?]): ResultMap =
         analysis.resultsPerPos(solver).view
             .mapValues(vs => analysis.lattice.join(vs))
             .mapValues(convertValue(analysis))

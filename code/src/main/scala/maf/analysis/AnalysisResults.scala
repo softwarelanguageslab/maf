@@ -8,4 +8,4 @@ import maf.syntax.*
 trait AnalysisResults[Expr <: Expression] extends Analysis[?] with AbstractDomain[Expr]:
 
     /** Returns the values that the analysis wrote to each position, according to `solver`. */
-    def resultsPerPos(solver: Solver[this.type]): Map[Option[Position], Set[Value]]
+    def resultsPerPos(solver: Solver[this.type, ?]): Map[Option[Position], Set[Value]]
