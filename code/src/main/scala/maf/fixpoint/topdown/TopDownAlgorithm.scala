@@ -1,7 +1,7 @@
 package maf.fixpoint.topdown
 
 import maf.analysis.Analysis
-import maf.fixpoint.{FixpointAlgorithm, Metric, Solver}
+import maf.fixpoint.{FixpointAlgorithm, Solver}
 import maf.syntax.Expression
 import maf.util.Timeout
 
@@ -72,20 +72,16 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](val analysis: A, 
     /** For every component, the components whose latest analysis spawned it (or whose analysis in progress did so far). */
     private var spawners: Map[Component, Set[Component]] = Map().withDefaultValue(Set.empty)
 
-    // the number of analyses of components so far
-    private var iterations: Int = 0
-
     /** Analyzes `cmp` until it is stable (unless it is being solved already). */
     private def solveComponent(cmp: Component): Unit =
         if !stable(cmp) && !called(cmp) then
             called += cmp
             while !stable(cmp) do
                 stable += cmp
-                iterations += 1
                 for other <- spawned(cmp) do spawners += other -> (spawners(other) - cmp)
                 spawned -= cmp
                 val state = State(cmp)
-                analysis.analyzeComponent(cmp, state)
+                analyzeComponent(cmp, state)
                 written += cmp -> state.writes
             called -= cmp
 
@@ -123,4 +119,3 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](val analysis: A, 
         case None      => dep.lattice.bottom
     def components: Set[Component] = Solver.reachable(initial, spawned)
     def dependencies: Set[Dependency] = components.flatMap(written).filter(values.contains)
-    def metrics: List[Metric] = List(Metric("iterations", iterations))

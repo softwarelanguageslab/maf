@@ -1,7 +1,7 @@
 package maf.fixpoint.worklist
 
 import maf.analysis.Analysis
-import maf.fixpoint.{FixpointAlgorithm, Metric, Solver}
+import maf.fixpoint.{FixpointAlgorithm, Solver}
 import maf.syntax.Expression
 import maf.util.Timeout
 
@@ -72,17 +72,13 @@ private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](
                 values += dep -> upd
                 readers(dep).foreach(addToWorklist)
 
-    // the number of analyses of components so far
-    private var iterations: Int = 0
-
     /** Analyzes the components in the worklist until it is empty or the timeout is reached. */
     def solve(timeout: Timeout.T): Unit =
         while !worklist.isEmpty && !timeout.reached do
             val (cmp, rest) = worklist.next
             worklist = rest
-            iterations += 1
             val state = State(cmp)
-            analysis.analyzeComponent(cmp, state)
+            analyzeComponent(cmp, state)
             spawned += cmp -> state.spawns
             written += cmp -> state.writes
 
@@ -92,4 +88,3 @@ private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](
         case None      => dep.lattice.bottom
     def components: Set[Component] = Solver.reachable(initial, spawned)
     def dependencies: Set[Dependency] = components.flatMap(written).filter(values.contains)
-    def metrics: List[Metric] = List(Metric("iterations", iterations))

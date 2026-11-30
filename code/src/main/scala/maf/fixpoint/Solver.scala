@@ -1,5 +1,7 @@
 package maf.fixpoint
 
+import java.util.concurrent.atomic.AtomicInteger
+
 import maf.analysis.Analysis
 import maf.util.Timeout
 
@@ -43,8 +45,22 @@ trait Solver[A <: Analysis[?]]:
     /** Returns the dependencies that the latest analyses of these components wrote, of which the values are not at the bottom of their lattice. */
     def dependencies: Set[analysis.Dependency]
 
-    /** Returns the metrics that the solver collected (e.g., the number of analyses of components). */
-    def metrics: List[Metric]
+    // the number of analyses of components so far (a counter that several threads can update at the same time)
+    private val iterationCount: AtomicInteger = AtomicInteger()
+
+    /** Returns the number of iterations of the solver so far, i.e., the number of analyses of components that it performed. */
+    final def iterations: Int = iterationCount.get
+
+    /**
+     * Analyzes `cmp` through `state`, and counts the analysis (see `iterations`): a solver analyzes components only through this method (which a
+     * parallel solver can call from several threads at the same time).
+     */
+    protected final def analyzeComponent(cmp: analysis.Component, state: analysis.AnalysisState): Unit =
+        val _ = iterationCount.incrementAndGet()
+        analysis.analyzeComponent(cmp, state)
+
+    /** Returns the metrics that the solver collected: by default, only its number of iterations (see `iterations`). */
+    def metrics: List[Metric] = List(Metric("iterations", iterations))
 
 object Solver:
 

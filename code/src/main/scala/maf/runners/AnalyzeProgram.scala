@@ -2,7 +2,7 @@ package maf.runners
 
 import maf.analysis.scheme.*
 import maf.domain.scheme.*
-import maf.fixpoint.{Metric, analyze}
+import maf.fixpoint.analyze
 import maf.fixpoint.worklist.FIFOWorklistAlgorithm
 import maf.semantics.scheme.*
 import maf.syntax.scheme.*
@@ -30,8 +30,7 @@ object AnalyzeProgram extends App:
                 with SchemeConstantPropagationDomain
         val (time, solver) = Timer.time { analysis.analyze(prog, FIFOWorklistAlgorithm, timeout) }
         if solver.finished then
-            val iterations = solver.metrics.collectFirst { case Metric("iterations", n) => n.toInt }.get
-            AnalysisResult.Terminated(iterations, time/1000000)
+            AnalysisResult.Terminated(solver.iterations, time/1000000)
         else
             AnalysisResult.TimedOut
 

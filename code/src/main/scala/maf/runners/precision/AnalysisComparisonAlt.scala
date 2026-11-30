@@ -1,7 +1,7 @@
 package maf.runners.precision
 
 import maf.domain.lattice.*
-import maf.fixpoint.{Metric, analyze}
+import maf.fixpoint.analyze
 import maf.runners.*
 import maf.syntax.Source
 import maf.syntax.scheme.*
@@ -210,7 +210,7 @@ object CountIterationBenchmark extends SASBenchmarks:
     println(s"ANALYZING $path")
     analyses.foreach { case (analysis, name) => 
       val solver = analysis.analyze(program, algorithm, Timeout.start(Duration(15, MINUTES)))
-      results = results.add(path, name, solver.metrics.collectFirst { case Metric("iterations", n) => n.toInt }.get)
+      results = results.add(path, name, solver.iterations)
     }
 
   override def timeout() = Timeout.none
