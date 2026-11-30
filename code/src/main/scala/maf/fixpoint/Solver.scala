@@ -9,6 +9,10 @@ case class Metric(name: String, result: Double)
  * A solver of the analysis `analysis` for a program, which computes its solution with a fixpoint algorithm (see `FixpointAlgorithm.solver`). It keeps
  * the global analysis state, and the state of the fixpoint algorithm. The solvers of an analysis `anl` are the `Solver[anl.type]`s.
  *
+ * Its solution consists of the components that are still spawned (see `components`), and of the values of the dependencies that they write (see
+ * `dependencies`). The values that components that are no longer spawned wrote into these dependencies remain, as values are only joined: the
+ * solution is therefore the same for every fixpoint algorithm, provided that the components that are spawned instead write values that subsume these.
+ *
  * (It is not a member of `Analysis`, so that a fixpoint algorithm can implement it with a class, and so that analyses do not depend on solvers.)
  */
 trait Solver[A <: Analysis[?]]:
@@ -29,11 +33,29 @@ trait Solver[A <: Analysis[?]]:
     /** Returns the current value of `dep` (e.g., to inspect the results of the analysis). */
     def value(dep: analysis.Dependency): dep.Value
 
-    /** Returns the components that the analyses of the components discovered so far. */
+    /**
+     * Returns the components that are still spawned: the initial component, and (transitively) the ones that the latest analyses of these components
+     * spawned. A component that an earlier analysis spawned, but that no component spawns any more (e.g., as the result of the call that it was
+     * spawned for got subsumed by another result), is left out.
+     */
     def components: Set[analysis.Component]
 
-    /** Returns the dependencies whose values are not at the bottom of their lattice. */
+    /** Returns the dependencies that the latest analyses of these components wrote, of which the values are not at the bottom of their lattice. */
     def dependencies: Set[analysis.Dependency]
 
     /** Returns the metrics that the solver collected (e.g., the number of analyses of components). */
     def metrics: List[Metric]
+
+object Solver:
+
+    /** Returns the components that are reachable from `initial` through `spawned` (which gives the components that a component spawned). */
+    private[fixpoint] def reachable[C](initial: C, spawned: C => Set[C]): Set[C] =
+        var found = Set(initial)
+        var todo = List(initial)
+        while todo.nonEmpty do
+            val cmp = todo.head
+            todo = todo.tail
+            for other <- spawned(cmp) if !found(other) do
+                found += other
+                todo = other :: todo
+        found
