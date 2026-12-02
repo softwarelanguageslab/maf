@@ -2,6 +2,7 @@ package maf.fixpoint.worklist
 
 import maf.analysis.Analysis
 import maf.fixpoint.{FixpointAlgorithm, Solver}
+import maf.fixpoint.helpers.{EffectTracking, ValueStorage}
 import maf.syntax.Expression
 import maf.util.Timeout
 
@@ -27,14 +28,11 @@ object LIFOWorklistAlgorithm extends WorklistAlgorithm[LIFOWorklist]
 object RandomWorklistAlgorithm extends WorklistAlgorithm[RandomWorklist]
 
 /** A solver of the analysis `anl` for the program `prg`, which uses a worklist of type `W`. */
-private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A, E](anl, prg):
+private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](anl: A, prg: E)
+    extends Solver[A, E](anl, prg)
+    with EffectTracking[A, E]
+    with ValueStorage[A, E]:
     import analysis.{Component, Dependency}
-
-    /** The values of the dependencies that were written (the others are still at the bottom of their lattice). */
-    private var values: Map[Dependency, Any] = Map()
-
-    /** For every dependency, the components that read it. */
-    private var readers: Map[Dependency, Set[Component]] = Map().withDefaultValue(Set.empty)
 
     /** The components that were spawned (at first, only the initial one), which are added to the worklist only the first time. */
     private var visited: Set[Component] = Set(initial)
@@ -44,20 +42,18 @@ private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](
 
     private def addToWorklist(cmp: Component): Unit = worklist = worklist.add(cmp)
 
-    /** An analysis state for the analysis of `cmp`, which changes the global analysis state right away. */
-    private class State(cmp: Component) extends analysis.AnalysisState:
+    /** The analysis state for every analysis of a component, which changes the global analysis state right away. */
+    private object State extends analysis.AnalysisState:
         def spawn(other: Component): Unit =
             if !visited(other) then // TODO[easy]: a mutable set could do visited.add(...) in a single call
                 visited += other
                 addToWorklist(other)
-        def get(dep: Dependency): dep.Value =
-            readers += dep -> (readers(dep) + cmp)
-            value(dep)
+        def get(dep: Dependency): dep.Value = value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
             val old = value(dep)
             val upd = dep.lattice.join(old, vlu)
             if upd != old then
-                values += dep -> upd
+                setValue(dep, upd)
                 readers(dep).foreach(addToWorklist)
 
     /** Analyzes the components in the worklist until it is empty or the timeout is reached. */
@@ -65,9 +61,6 @@ private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](
         while !worklist.isEmpty && !timeout.reached do
             val (cmp, rest) = worklist.next
             worklist = rest
-            analyzeComponent(cmp, State(cmp))
+            analyzeComponent(cmp, State)
 
     def finished: Boolean = worklist.isEmpty
-    def value(dep: Dependency): dep.Value = values.get(dep) match
-        case Some(vlu) => vlu.asInstanceOf[dep.Value]
-        case None      => dep.lattice.bottom

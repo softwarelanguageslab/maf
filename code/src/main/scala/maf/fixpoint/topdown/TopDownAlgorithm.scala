@@ -2,6 +2,7 @@ package maf.fixpoint.topdown
 
 import maf.analysis.Analysis
 import maf.fixpoint.{FixpointAlgorithm, Solver}
+import maf.fixpoint.helpers.{EffectTracking, ValueStorage}
 import maf.syntax.Expression
 import maf.util.Timeout
 
@@ -21,12 +22,12 @@ import maf.util.Timeout
  * themselves again until they are stable, and therefore solve the unstable components that they spawn again, top-down.
  *
  * When a component is analyzed again, the components that its previous analysis spawned are forgotten: the components that spawned a component are
- * the ones whose latest analysis spawned it (or whose analysis in progress did so far). A component that no component spawns any more is therefore no
- * longer solved, and left out of the solution (see `Solver`). A solver of TD stops when the initial component is stable, as all the components that
- * are still spawned are then stable too (see the invariants of `TopDownSolver`). Like a worklist algorithm, it only joins the values that the
- * analyses of the components write into the dependencies, and it therefore computes the same solutions as the worklist algorithms (see `Solver`), but
- * for the intermediate values that a dependency may keep when its lattice does not join them (such as a set of values), as the worklist algorithms do
- * among themselves.
+ * the ones whose latest analysis spawned it (or whose analysis in progress did so far; see `EffectTracking`). A component that no component
+ * spawns any more is therefore no longer solved, and left out of the solution (see `Solver`). A solver of TD stops when the initial component is
+ * stable, as all the components that are still spawned are then stable too (see the invariants of `TopDownSolver`). Like a worklist algorithm, it
+ * only joins the values that the analyses of the components write into the dependencies, and it therefore computes the same solutions as the worklist
+ * algorithms (see `Solver`), but for the intermediate values that a dependency may keep when its lattice does not join them (such as a set of
+ * values), as the worklist algorithms do among themselves.
  *
  * A solver of TD ignores the timeout: it always solves the analysis completely. As the analyses of components are nested, an analysis can also
  * overflow the stack (typically one that would time out with a worklist algorithm).
@@ -47,11 +48,11 @@ object TopDownAlgorithm extends FixpointAlgorithm:
  * When the initial component is stable and no component is called, the components that are reachable from it (the ones of the solution) are therefore
  * stable, and up to date: analyzing them again would read the same values, spawn the same components, and write values that are already joined in.
  */
-private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) extends Solver[A, E](anl, prg):
+private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E)
+    extends Solver[A, E](anl, prg)
+    with EffectTracking[A, E]
+    with ValueStorage[A, E]:
     import analysis.{Component, Dependency}
-
-    /** The values of the dependencies that were written (the others are still at the bottom of their lattice). */
-    private var values: Map[Dependency, Any] = Map()
 
     /** The components that do not have to be analyzed again (the others are unstable). */
     private var stable: Set[Component] = Set.empty
@@ -59,21 +60,13 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
     /** The components that are being solved, i.e., the ones in the call stack. */
     private var called: Set[Component] = Set.empty
 
-    /** For every dependency, the components that read it. */
-    private var readers: Map[Dependency, Set[Component]] = Map().withDefaultValue(Set.empty)
-
-    /** For every component, the components whose latest analysis spawned it (or whose analysis in progress did so far). */
-    private var spawners: Map[Component, Set[Component]] = Map().withDefaultValue(Set.empty)
-
     /** Analyzes `cmp` until it is stable (unless it is being solved already). */
     private def solveComponent(cmp: Component): Unit =
         if !stable(cmp) && !called(cmp) then
             called += cmp
             while !stable(cmp) do
                 stable += cmp
-                // forget the components that its previous analysis spawned
-                for other <- spawned(cmp) do spawners += other -> (spawners(other) - cmp)
-                analyzeComponent(cmp, State(cmp))
+                analyzeComponent(cmp, State)
             called -= cmp
 
     /** Makes `cmps` unstable, and transitively the components that spawned them, up to the ones that are being solved. */
@@ -82,25 +75,21 @@ private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E) e
             stable -= cmp
             if !called(cmp) then destabilize(spawners(cmp))
 
-    /** An analysis state for the analysis of `cmp`, which changes the global analysis state right away. */
-    private class State(cmp: Component) extends analysis.AnalysisState:
-        def spawn(other: Component): Unit =
-            spawners += other -> (spawners(other) + cmp)
-            solveComponent(other)
-        def get(dep: Dependency): dep.Value =
-            readers += dep -> (readers(dep) + cmp)
-            value(dep)
+    /**
+     * The analysis state for every analysis of a component, which changes the global analysis state right away. (When an analysis spawns a component,
+     * `EffectTracking` has already made the component that it analyzes one of its spawners.)
+     */
+    private object State extends analysis.AnalysisState:
+        def spawn(other: Component): Unit = solveComponent(other)
+        def get(dep: Dependency): dep.Value = value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
             val old = value(dep)
             val upd = dep.lattice.join(old, vlu)
             if upd != old then
-                values += dep -> upd
+                setValue(dep, upd)
                 destabilize(readers(dep))
 
     /** Solves the initial component (ignoring the timeout). */
     def solve(timeout: Timeout.T): Unit = solveComponent(initial)
 
     def finished: Boolean = stable(initial) && called.isEmpty
-    def value(dep: Dependency): dep.Value = values.get(dep) match
-        case Some(vlu) => vlu.asInstanceOf[dep.Value]
-        case None      => dep.lattice.bottom

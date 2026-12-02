@@ -2,8 +2,6 @@ package maf.fixpoint
 
 import java.util.concurrent.atomic.AtomicInteger
 
-import scala.collection.concurrent.TrieMap
-
 import maf.analysis.Analysis
 import maf.syntax.Expression
 import maf.util.Timeout
@@ -21,6 +19,9 @@ case class Metric(name: String, result: Double)
  * Its solution consists of the components that are still spawned (see `components`), and of the values of the dependencies that they write (see
  * `dependencies`). The values that components that are no longer spawned wrote into these dependencies remain, as values are only joined: the
  * solution is therefore the same for every fixpoint algorithm, provided that the components that are spawned instead write values that subsume these.
+ *
+ * A fixpoint algorithm can implement parts of its solvers by mixing in the traits of `maf.fixpoint.helpers`: `EffectTracking` implements
+ * `components` and `dependencies` (and tracks what the analyses of components spawn, read and write), and `ValueStorage` implements `value`.
  *
  * (It is not a member of `Analysis`, so that a fixpoint algorithm can implement it with a class, and so that analyses do not depend on solvers.)
  */
@@ -47,67 +48,25 @@ trait Solver[A <: Analysis[?], E <: Expression](val analysis: A & Analysis[E], v
      * spawned. A component that an earlier analysis spawned, but that no component spawns any more (e.g., as the result of the call that it was
      * spawned for got subsumed by another result), is left out.
      */
-    final def components: Set[analysis.Component] = Solver.reachable(initial, spawned)
+    def components: Set[analysis.Component]
 
     /** Returns the dependencies that the latest analyses of these components wrote, of which the values are not at the bottom of their lattice. */
-    final def dependencies: Set[analysis.Dependency] =
-        components.flatMap(written).filter(dep => !dep.lattice.isBottom(value(dep)))
+    def dependencies: Set[analysis.Dependency]
 
     // the number of analyses of components so far (a counter that several threads can update at the same time)
     private val iterationCount: AtomicInteger = AtomicInteger()
 
-    // for every component, the components that its latest analysis spawned, and the dependencies that it wrote (maps that several threads can update
-    // at the same time)
-    private val spawns: TrieMap[analysis.Component, Set[analysis.Component]] = TrieMap()
-    private val writes: TrieMap[analysis.Component, Set[analysis.Dependency]] = TrieMap()
-
     /** Returns the number of iterations of the solver so far, i.e., the number of analyses of components that it performed. */
     final def iterations: Int = iterationCount.get
 
-    /** Returns the components that the latest (finished) analysis of `cmp` spawned, if any. */
-    protected final def spawned(cmp: analysis.Component): Set[analysis.Component] = spawns.getOrElse(cmp, Set.empty)
-
-    // the dependencies that the latest (finished) analysis of `cmp` wrote, if any
-    private def written(cmp: analysis.Component): Set[analysis.Dependency] = writes.getOrElse(cmp, Set.empty)
-
     /**
-     * Analyzes `cmp` through `state`, counts the analysis (see `iterations`), and records what it spawns and writes (see `spawned`, `components` and
-     * `dependencies`): a solver analyzes components only through this method (which a parallel solver can call from several threads at the same
-     * time).
+     * Analyzes `cmp` through `state`, and counts the analysis (see `iterations`): a solver analyzes components only through this method (which a
+     * parallel solver can call from several threads at the same time). A trait that extends `Solver` can override it to take part in the analyses of
+     * the components (as `EffectTracking` does), but has to call `super.analyzeComponent`.
      */
-    protected final def analyzeComponent(cmp: analysis.Component, state: analysis.AnalysisState): Unit =
+    protected def analyzeComponent(cmp: analysis.Component, state: analysis.AnalysisState): Unit =
         val _ = iterationCount.incrementAndGet()
-        val recording = Recording(state)
-        analysis.analyzeComponent(cmp, recording)
-        spawns(cmp) = recording.spawns
-        writes(cmp) = recording.writes
-
-    /** An analysis state that passes everything on to `state`, and records what the analysis spawns and writes. */
-    private class Recording(state: analysis.AnalysisState) extends analysis.AnalysisState:
-        var spawns: Set[analysis.Component] = Set.empty
-        var writes: Set[analysis.Dependency] = Set.empty
-        def spawn(cmp: analysis.Component): Unit =
-            spawns += cmp
-            state.spawn(cmp)
-        def get(dep: analysis.Dependency): dep.Value = 
-            state.get(dep)
-        def set(dep: analysis.Dependency, vlu: dep.Value): Unit =
-            writes += dep
-            state.set(dep, vlu)
+        analysis.analyzeComponent(cmp, state)
 
     /** Returns the metrics that the solver collected: by default, only its number of iterations (see `iterations`). */
     def metrics: List[Metric] = List(Metric("iterations", iterations))
-
-object Solver:
-
-    /** Returns the components that are reachable from `initial` through `spawned` (which gives the components that a component spawned). */
-    private def reachable[C](initial: C, spawned: C => Set[C]): Set[C] =
-        var found = Set(initial)
-        var todo = List(initial)
-        while todo.nonEmpty do
-            val cmp = todo.head
-            todo = todo.tail
-            for other <- spawned(cmp) if !found(other) do
-                found += other
-                todo = other :: todo
-        found
