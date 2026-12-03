@@ -33,10 +33,16 @@ import maf.util.Timeout
  * overflow the stack (typically one that would time out with a worklist algorithm).
  */
 object TopDownAlgorithm extends FixpointAlgorithm:
-    def solver[E <: Expression](anl: Analysis[E], prg: E): Solver[anl.type, E] = TopDownSolver[E, anl.type](anl, prg)
+    def solver[P <: Expression](anl: Analysis[P], prg: P): Solver.Of[anl.type] =
+        new TopDownSolver:
+            type E = P
+            type A = anl.type
+            val analysis: A = anl
+            val program: E = prg
 
 /**
- * A solver of the analysis `anl` for the program `prg`, which uses TD.
+ * A solver that uses TD. Its analysis and program are only set after its initialization (see `TopDownAlgorithm.solver`), so its initialization
+ * cannot access them.
  *
  * It keeps two invariants, which hold between its steps (a step can break them for a moment, e.g., `spawn` until the spawned component is called):
  *   - A stable component is up to date: the dependencies that its latest analysis (or its analysis in progress) read still have the values that it
@@ -48,10 +54,7 @@ object TopDownAlgorithm extends FixpointAlgorithm:
  * When the initial component is stable and no component is called, the components that are reachable from it (the ones of the solution) are therefore
  * stable, and up to date: analyzing them again would read the same values, spawn the same components, and write values that are already joined in.
  */
-private class TopDownSolver[E <: Expression, A <: Analysis[E]](anl: A, prg: E)
-    extends Solver[A, E](anl, prg)
-    with EffectTracking[A, E]
-    with ValueStorage[A, E]:
+private abstract class TopDownSolver extends Solver with EffectTracking with ValueStorage:
     import analysis.{Component, Dependency}
 
     /** The components that do not have to be analyzed again (the others are unstable). */

@@ -183,7 +183,7 @@ abstract class SchemeModFADI extends Analysis[SchemeExp[Named] & Preluded] with 
         anl.set(ResultDependency(cmp), eval(cmp.exp)(anl, cmp.env, cmp.sto, cmp.ctx, cmp.krs))
 
 
-trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[SchemeExp[Any]]:
+trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[SchemeExp[Named] & Preluded]:
     this: SchemeModFLocalSensitivity with SchemeDomain =>
 
     // the values that the analysis writes to the variables and pointers of a position, which no component reads
@@ -192,7 +192,7 @@ trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[Sc
         given lattice: Lattice[Set[Val]] = positionLattice
     lazy val positionLattice: Lattice[Set[Val]] = Lattice.setLattice
 
-    def resultsPerPos(solver: Solver[this.type, ?]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
+    def resultsPerPos(solver: Solver.Of[this.type]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
 
     private def record(anl: Anl, adr: Adr, vlu: Val): Unit = adr match
         case _: VarAddr[_] | _: PtrAddr[_] => anl.set(PositionDependency(adr.pos), Set(vlu))

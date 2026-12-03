@@ -27,7 +27,7 @@ object SchemeSoundnessTests:
 
 trait SchemeSoundnessTests extends SchemeBenchmarkTests:
     // analysis must support basic Scheme semantics
-    type Analysis = maf.analysis.Analysis[SchemeExp[Named] & Preluded] with AnalysisResults[SchemeExp[Any]] with SchemeDomain
+    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] with SchemeDomain
     // the analysis that is used to analyse the programs
     def name: String
     def analysis: Analysis
@@ -89,7 +89,7 @@ trait SchemeSoundnessTests extends SchemeBenchmarkTests:
                 System.gc()
                 alert(s"Concrete evaluation of $benchmark failed with $e")
         posResults
-    protected def runAnalysis(anl: Analysis)(program: SchemeExp[Named] & Preluded, benchmark: Benchmark): Solver[anl.type, ?] =
+    protected def runAnalysis(anl: Analysis)(program: SchemeExp[Named] & Preluded, benchmark: Benchmark): Solver.Of[anl.type] =
         try
             // analyze the program using the analysis under test
             val (ellapsed, timeout) = Timer.time(analysisTimeout(benchmark))
@@ -135,7 +135,7 @@ trait SchemeSoundnessTests extends SchemeBenchmarkTests:
 
     protected def compareResults(
         analysis: Analysis
-      )(solver: Solver[analysis.type, ?],
+      )(solver: Solver.Of[analysis.type],
         concreteResults: Map[Option[Position], Set[Value]],
         message: String = ""
       ): Unit =

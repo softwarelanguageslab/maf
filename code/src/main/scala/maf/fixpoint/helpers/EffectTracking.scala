@@ -2,9 +2,7 @@ package maf.fixpoint.helpers
 
 import scala.collection.concurrent.TrieMap
 
-import maf.analysis.Analysis
 import maf.fixpoint.Solver
-import maf.syntax.Expression
 
 /**
  * A solver that tracks the effects of the analyses of components, i.e., what they spawn, read and write, in both directions: e.g., the dependencies
@@ -18,7 +16,7 @@ import maf.syntax.Expression
  *
  * Several threads can update what it tracks at the same time, so that a parallel solver can use it too.
  */
-trait EffectTracking[A <: Analysis[?], E <: Expression] extends Solver[A, E]:
+trait EffectTracking extends Solver:
     import EffectTracking.Relation
 
     // which components spawn which components, and read and write which dependencies

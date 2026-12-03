@@ -54,7 +54,7 @@ val analysis = new SchemeModFLocal
                  with SchemeModFLocalCallSiteSensitivity(1)
 val solver = analysis.analyze(prog, FIFOWorklistAlgorithm)
 ```
-Method `analyze` (an extension method of analyses, imported from `maf.fixpoint`) computes the full (and sound) solution of the analysis for `prog` with the given fixpoint algorithm, and returns the solver that computed it (a `Solver[analysis.type, E]`, where `E` is the type of `prog`).
+Method `analyze` (an extension method of analyses, imported from `maf.fixpoint`) computes the full (and sound) solution of the analysis for `prog` with the given fixpoint algorithm, and returns the solver that computed it (a `Solver.Of[analysis.type]`).
 It is short for `FIFOWorklistAlgorithm.solver(analysis, prog)`, which returns a solver that has not solved anything yet, followed by `solver.solve()`.
 The analysis itself keeps no state, so the same analysis can be solved for other programs, or with other fixpoint algorithms (such as `TopDownAlgorithm`, `LIFOWorklistAlgorithm`, or `WorklistAlgorithm[W]` for any type of worklists `W` with a `Worklist` instance).
 The results of the analysis are the `value`s of its dependencies in the solver (e.g., `solver.value(analysis.ResultDependency(analysis.initialComponent(prog)))`).

@@ -9,12 +9,9 @@ import maf.util.Timeout
 case class Metric(name: String, result: Double)
 
 /**
- * A solver of the analysis `analysis` for the program `program` (of type `E`), which computes its solution with a fixpoint algorithm (see
- * `FixpointAlgorithm.solver`). It keeps the global analysis state, and the state of the fixpoint algorithm. The solvers of an analysis `anl` are the
- * `Solver[anl.type, ?]`s.
- *
- * (`analysis` is an `A & Analysis[E]` rather than `A` being bounded by `Analysis[E]`, so that a `Solver[anl.type, ?]` is a valid type: with that
- * bound, the compiler could not show that `anl` is an analysis of the unknown type of programs.)
+ * A solver of the analysis `analysis` (of type `A`) for the program `program` (of type `E`), which computes its solution with a fixpoint algorithm
+ * (see `FixpointAlgorithm.solver`). It keeps the global analysis state, and the state of the fixpoint algorithm. The solvers of an analysis `anl` are
+ * the `Solver.Of[anl.type]`s.
  *
  * Its solution consists of the components that are still spawned (see `components`), and of the values of the dependencies that they write (see
  * `dependencies`). The values that components that are no longer spawned wrote into these dependencies remain, as values are only joined: the
@@ -25,7 +22,19 @@ case class Metric(name: String, result: Double)
  *
  * (It is not a member of `Analysis`, so that a fixpoint algorithm can implement it with a class, and so that analyses do not depend on solvers.)
  */
-trait Solver[A <: Analysis[?], E <: Expression](val analysis: A & Analysis[E], val program: E):
+trait Solver:
+
+    /** The type of the program. */
+    type E <: Expression
+
+    /** The type of the analysis. */
+    type A <: Analysis[E]
+
+    /** The analysis that it solves. */
+    val analysis: A
+
+    /** The program that it solves the analysis for. */
+    val program: E
 
     /** The component of the program, which the analysis starts from. */
     protected lazy val initial: analysis.Component = analysis.initialComponent(program)
@@ -70,3 +79,8 @@ trait Solver[A <: Analysis[?], E <: Expression](val analysis: A & Analysis[E], v
 
     /** Returns the metrics that the solver collected: by default, only its number of iterations (see `iterations`). */
     def metrics: List[Metric] = List(Metric("iterations", iterations))
+
+object Solver:
+
+    /** The solvers of the analysis `Anl` (e.g., `Solver.Of[anl.type]` for the solvers of `anl`). */
+    type Of[Anl <: Analysis[?]] = Solver { type A = Anl }

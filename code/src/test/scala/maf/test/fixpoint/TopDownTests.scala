@@ -22,11 +22,12 @@ import org.scalatest.propspec.AnyPropSpec
 case class Solution(components: Set[Any], values: Map[Any, Any])
 
 object Solution:
-    def apply(solver: Solver[?, ?]): Solution = Solution(solver.components.toSet, solver.dependencies.toList.map(dep => dep -> solver.value(dep)).toMap)
+    def apply(solver: Solver): Solution =
+        Solution(solver.components.toSet, solver.dependencies.toList.map(dep => dep -> solver.value(dep)).toMap)
 
 /** Checks that TD computes the same solutions as FIFO for the Scheme analyses. */
 class TopDownBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialBenchmarks:
-    type Anl = Analysis[SchemeExp[Named] & Preluded] & AnalysisResults[SchemeExp[Any]] & SchemeDomain
+    type Anl = AnalysisResults[SchemeExp[Named] & Preluded] & SchemeDomain
 
     def analyses: List[(String, Anl)] =
         List("DSS" -> SchemeAnalyses.modflocalAnalysis(0), "ADI" -> SchemeAnalyses.modfADIAnalysis(0), "FS" -> SchemeAnalyses.modflocalFSAnalysis(0))
@@ -43,7 +44,7 @@ class TopDownBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialB
     // the solution of a solver of `anl`, but with the values of its positions joined: these values are sets of the values that the analyses of the
     // components wrote, which can therefore include intermediate values that depend on the order of these analyses (as for FS, also among the
     // worklist algorithms themselves)
-    def solution(anl: Anl)(solver: Solver[anl.type, ?]): Solution =
+    def solution(anl: Anl)(solver: Solver.Of[anl.type]): Solution =
         val Solution(components, values) = Solution(solver)
         val positions = anl.resultsPerPos(solver).map((pos, vs) => pos -> anl.lattice.join(vs))
         Solution(components, values.filterNot((dep, _) => dep.toString.startsWith("PositionDependency(")) ++ positions)

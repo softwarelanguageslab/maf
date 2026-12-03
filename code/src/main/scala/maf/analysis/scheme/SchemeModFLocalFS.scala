@@ -222,7 +222,7 @@ abstract class SchemeModFLocalFS(gc: Boolean = true) extends Analysis[SchemeExp[
     // THE ANALYSIS OF A COMPONENT
     //
 
-    def computeOneCounts(solver: Solver[this.type, ?]): (Int, Int) =
+    def computeOneCounts(solver: Solver.Of[this.type]): (Int, Int) =
         val stores = solver.components.toList.map {
             case main: MainComponent => main.sto
             case cll: Cll            => solver.value(StoreDependency(cll))
@@ -241,7 +241,7 @@ abstract class SchemeModFLocalFS(gc: Boolean = true) extends Analysis[SchemeExp[
                 }
         }
 
-    def computeOneCountsPercentage(solver: Solver[this.type, ?]): Option[Double] =
+    def computeOneCountsPercentage(solver: Solver.Of[this.type]): Option[Double] =
         val (one, total) = computeOneCounts(solver)
         if total == 0 then
             None
@@ -257,7 +257,7 @@ abstract class SchemeModFLocalFS(gc: Boolean = true) extends Analysis[SchemeExp[
         anl.set(ResultDependency(cmp), eval(cmp.exp)(anl, cmp.env, sto, cmp.ctx))
 
 
-trait SchemeModFLocalFSAnalysisResults extends SchemeModFLocalFS with AnalysisResults[SchemeExp[Any]]:
+trait SchemeModFLocalFSAnalysisResults extends SchemeModFLocalFS with AnalysisResults[SchemeExp[Named] & Preluded]:
     this: SchemeModFLocalSensitivity with SchemeDomain =>
 
     // the values that the analysis writes to the variables and pointers of a position, which no component reads
@@ -266,7 +266,7 @@ trait SchemeModFLocalFSAnalysisResults extends SchemeModFLocalFS with AnalysisRe
         given lattice: Lattice[Set[Val]] = positionLattice
     lazy val positionLattice: Lattice[Set[Val]] = Lattice.setLattice
 
-    def resultsPerPos(solver: Solver[this.type, ?]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
+    def resultsPerPos(solver: Solver.Of[this.type]) = solver.dependencies.collect { case dep: PositionDependency => dep.pos -> solver.value(dep) }.toMap
 
     private def record(anl: Anl, adr: Adr, vlu: Val): Unit = adr match
         case _: VarAddr[_] | _: PtrAddr[_] => anl.set(PositionDependency(adr.pos), Set(vlu))

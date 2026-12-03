@@ -1,9 +1,8 @@
 package maf.domain
 
 import maf.domain.lattice.*
-import maf.syntax.*
 
-trait AbstractDomain[Expr <: Expression]:
+trait AbstractDomain:
     type Value
     implicit lazy val lattice: Lattice[Value]
     def domainName: String = "abstract domain"

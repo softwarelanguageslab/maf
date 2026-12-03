@@ -18,7 +18,7 @@ import scala.annotation.unused
 abstract class PrecisionBenchmarks[Num: IntLattice, Rea: RealLattice, Bln: BoolLattice, Chr: CharLattice, Str: StringLattice, Smb: SymbolLattice]:
 
     type Benchmark = String
-    type Analysis = maf.analysis.Analysis[SchemeExp[Named] & Preluded] with AnalysisResults[SchemeExp[Any]] with ModularSchemeDomain {
+    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] with ModularSchemeDomain {
         val modularLatticeWrapper: ModularSchemeLatticeWrapper {
             val modularLattice: ModularSchemeLattice[Address, Str, Bln, Num, Rea, Chr, Smb]
         }
@@ -166,7 +166,7 @@ abstract class PrecisionBenchmarks[Num: IntLattice, Rea: RealLattice, Bln: BoolL
      * @return
      *   a ResultMap containing the context-insensitive results for that analysis
      */
-    protected def extract(analysis: Analysis)(solver: Solver[analysis.type, ?]): ResultMap =
+    protected def extract(analysis: Analysis)(solver: Solver.Of[analysis.type]): ResultMap =
         analysis.resultsPerPos(solver).view
             .mapValues(vs => analysis.lattice.join(vs))
             .mapValues(convertValue(analysis))

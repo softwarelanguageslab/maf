@@ -16,7 +16,12 @@ import maf.util.Timeout
  * solution (see `Solver`), which is computed from the components that the latest analyses of the components spawned.
  */
 class WorklistAlgorithm[W[_]: Worklist] extends FixpointAlgorithm:
-    def solver[E <: Expression](anl: Analysis[E], prg: E): Solver[anl.type, E] = WorklistSolver[W, E, anl.type](anl, prg)
+    def solver[P <: Expression](anl: Analysis[P], prg: P): Solver.Of[anl.type] =
+        new WorklistSolver[W]:
+            type E = P
+            type A = anl.type
+            val analysis: A = anl
+            val program: E = prg
 
 /** A worklist algorithm that analyzes the components in a breadth-first order. */
 object FIFOWorklistAlgorithm extends WorklistAlgorithm[FIFOWorklist]
@@ -27,18 +32,18 @@ object LIFOWorklistAlgorithm extends WorklistAlgorithm[LIFOWorklist]
 /** A worklist algorithm that analyzes the components in an arbitrary order. */
 object RandomWorklistAlgorithm extends WorklistAlgorithm[RandomWorklist]
 
-/** A solver of the analysis `anl` for the program `prg`, which uses a worklist of type `W`. */
-private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](anl: A, prg: E)
-    extends Solver[A, E](anl, prg)
-    with EffectTracking[A, E]
-    with ValueStorage[A, E]:
+/**
+ * A solver that uses a worklist of type `W`. Its analysis and program are only set after its initialization (see `WorklistAlgorithm.solver`), so its
+ * initialization cannot access them, nor the initial component: `solve` spawns the initial component, the first time.
+ */
+private abstract class WorklistSolver[W[_]: Worklist] extends Solver with EffectTracking with ValueStorage:
     import analysis.{Component, Dependency}
 
-    /** The components that were spawned (at first, only the initial one), which are added to the worklist only the first time. */
-    private var visited: Set[Component] = Set(initial)
+    /** The components that were spawned, which are added to the worklist only the first time. */
+    private var visited: Set[Component] = Set.empty
 
-    /** The components to (re)analyze (at first, only the initial one). */
-    private var worklist: W[Component] = summon[Worklist[W]].empty[Component].add(initial)
+    /** The components to (re)analyze. */
+    private var worklist: W[Component] = summon[Worklist[W]].empty
 
     private def addToWorklist(cmp: Component): Unit = worklist = worklist.add(cmp)
 
@@ -56,11 +61,12 @@ private class WorklistSolver[W[_]: Worklist, E <: Expression, A <: Analysis[E]](
                 setValue(dep, upd)
                 readers(dep).foreach(addToWorklist)
 
-    /** Analyzes the components in the worklist until it is empty or the timeout is reached. */
+    /** Analyzes the components in the worklist until it is empty or the timeout is reached (after spawning the initial component, the first time). */
     def solve(timeout: Timeout.T): Unit =
+        State.spawn(initial)
         while !worklist.isEmpty && !timeout.reached do
             val (cmp, rest) = worklist.next
             worklist = rest
             analyzeComponent(cmp, State)
 
-    def finished: Boolean = worklist.isEmpty
+    def finished: Boolean = visited(initial) && worklist.isEmpty
