@@ -15,7 +15,7 @@ import maf.util.Monad.MonadSyntaxOps
 import scala.annotation.unused
 
 abstract class SchemeModFLocalFS(gc: Boolean = true) extends Analysis[SchemeExp[Named] & Preluded] with SchemeSemantics:
-    inter: SchemeDomain with SchemeModFLocalSensitivity =>
+    inter: SchemeDomain & SchemeModFLocalSensitivity =>
 
     // more shorthands
     type Cmp = Component
@@ -258,7 +258,7 @@ abstract class SchemeModFLocalFS(gc: Boolean = true) extends Analysis[SchemeExp[
 
 
 trait SchemeModFLocalFSAnalysisResults extends SchemeModFLocalFS with AnalysisResults[SchemeExp[Named] & Preluded]:
-    this: SchemeModFLocalSensitivity with SchemeDomain =>
+    this: SchemeModFLocalSensitivity & SchemeDomain =>
 
     // the values that the analysis writes to the variables and pointers of a position, which no component reads
     case class PositionDependency(pos: Option[Position]) extends Dependency:

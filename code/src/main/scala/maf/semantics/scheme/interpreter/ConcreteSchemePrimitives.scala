@@ -7,7 +7,7 @@ import maf.syntax.scheme.*
 import maf.util.NumOps
 
 trait ConcreteSchemePrimitives:
-    this: BaseSchemeInterpreter[_] =>
+    this: BaseSchemeInterpreter[?] =>
 
     import NumOps._
     import ConcreteValues._

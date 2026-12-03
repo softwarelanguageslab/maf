@@ -14,4 +14,4 @@ object NumOps:
     /** Used to create a BigInt from a String. Returns an Option indicating whether the conversion was successful. */
     def bigIntFromString(s: String): Option[BigInt] =
         try Some(BigInt(s, 10)) // May throw a NumberFormatException.
-        catch case _: Throwable => None
+        catch case _: NumberFormatException => None

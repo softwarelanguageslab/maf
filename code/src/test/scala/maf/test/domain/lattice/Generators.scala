@@ -66,13 +66,13 @@ class ConcreteGenerator[T](g: Gen[T])(implicit lat: Lattice[Concrete.L[T]]) exte
             Shrink.shrinkContainer[Set, T].shrink(vs.toSet[T]).map(Concrete.Values(_))
     }
 
-object ConcreteStringGenerator extends ConcreteGenerator[String](Generators.str)(Concrete.L.stringConcrete)
+object ConcreteStringGenerator extends ConcreteGenerator[String](Generators.str)(using Concrete.L.stringConcrete)
 
 object ConcreteIntGenerator extends ConcreteGenerator[BigInt](Generators.int)
 
 object ConcreteRealGenerator extends ConcreteGenerator[Double](Generators.double)
 object ConcreteCharGenerator extends ConcreteGenerator[Char](Generators.char)
-object ConcreteSymbolGenerator extends ConcreteGenerator[String](Generators.sym)(Concrete.L.symConcrete)
+object ConcreteSymbolGenerator extends ConcreteGenerator[String](Generators.sym)(using Concrete.L.symConcrete)
 
 object TypeGenerator extends LatticeGenerator[Type.T]:
 
@@ -92,13 +92,13 @@ abstract class ConstantPropagationGenerator[X](gen: Gen[X])(implicit lat: Lattic
     else if l == lat.bottom then { botgen }
     else { Gen.oneOf(l, lat.bottom) }
 
-object ConstantPropagationStringGenerator extends ConstantPropagationGenerator[String](Generators.str)(ConstantPropagation.L.stringCP)
+object ConstantPropagationStringGenerator extends ConstantPropagationGenerator[String](Generators.str)(using ConstantPropagation.L.stringCP)
 
 object ConstantPropagationIntGenerator extends ConstantPropagationGenerator[BigInt](Generators.int)
 
 object ConstantPropagationRealGenerator extends ConstantPropagationGenerator[Double](Generators.double)
 object ConstantPropagationCharGenerator extends ConstantPropagationGenerator[Char](Generators.char)
-object ConstantPropagationSymbolGenerator extends ConstantPropagationGenerator[String](Generators.sym)(ConstantPropagation.L.symCP)
+object ConstantPropagationSymbolGenerator extends ConstantPropagationGenerator[String](Generators.sym)(using ConstantPropagation.L.symCP)
 
 /**
  * Values of a subsumption set lattice of which the elements are sets of small numbers, ordered by inclusion. The values that it generates consist of

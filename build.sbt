@@ -1,4 +1,4 @@
-ThisBuild / scalaVersion := "3.3.7"
+ThisBuild / scalaVersion := "3.10.1"
 
 lazy val root = project
   .in(file("."))
@@ -43,16 +43,16 @@ lazy val maf = project
       "-Wvalue-discard", // Warn when a non-Unit value is discarded because the expected type is Unit
       "-Wrecurse-with-default", // Warn when a method calls itself with a default argument
       "-Wenum-comment-discard", // Warn when a comment ambiguously assigned to multiple enum cases is discarded
-      "-Xlint:all", // Warn when a class parameter shadows an inherited field, or a type parameter shadows a type in scope
+      "-Wshadow:all", // Warn when a class parameter shadows an inherited field, or a type parameter shadows a type in scope
       "-Werror" // Fail the compilation if there are any warnings
     ),
     // only for the main code, as the tests use the results of ScalaTest's `assert` and ScalaCheck's `property(...) = ...` as statements, and
     // register their tests while they are being initialized
     Compile / scalacOptions ++= Seq(
       "-Wnonunit-statement", // Warn when a statement of a block is a non-Unit expression
-      "-Ysafe-init" // Warn when an object may be accessed before it is initialized
+      "-Wsafe-init" // Warn when an object may be accessed before it is initialized
     ),
-    Test / scalacOptions --= Seq("-Wnonunit-statement", "-Ysafe-init"),
+    Test / scalacOptions --= Seq("-Wnonunit-statement", "-Wsafe-init"),
     // allow unused definitions and imports in the REPL
     Compile / console / scalacOptions --= Seq("-Wunused:all", "-Werror")
   )

@@ -212,7 +212,7 @@ class SchemeInterpreter(
         if (evalSteps - buffer) > maxEvalSteps then throw new TimeoutException()
         if timeout.reached then throw new TimeoutException()
         e match
-            case lambda: SchemeLambdaExp[Mutation | Named] => done(Value.Clo(lambda, env))
+            case lambda: SchemeLambdaExp[Mutation | Named] @unchecked => done(Value.Clo(lambda, env))
             case call @ SchemeFuncall(f, args, pos) =>
                 for
                     fv <- tailcall(eval(f, env, timeout))

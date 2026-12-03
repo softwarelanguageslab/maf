@@ -25,11 +25,11 @@ abstract class SchemeModFADI extends Analysis[SchemeExp[Named] & Preluded] with 
     type Cnt = AbstractCount
     type Anl = AnalysisState
 
-    given GC[Sto, Adr] = GC.storeStopAndCopyGC
-    given store: Store[Sto, Adr, Val] = Store.countingInstance
     given shouldCount: (Adr => Boolean) =
         case _: PtrAddr[_] => true
         case _             => false
+    given GC[Sto, Adr] = GC.storeStopAndCopyGC
+    given store: Store[Sto, Adr, Val] = Store.countingInstance
 
     //
     // INITIALISATION
@@ -184,7 +184,7 @@ abstract class SchemeModFADI extends Analysis[SchemeExp[Named] & Preluded] with 
 
 
 trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[SchemeExp[Named] & Preluded]:
-    this: SchemeModFLocalSensitivity with SchemeDomain =>
+    this: SchemeModFLocalSensitivity & SchemeDomain =>
 
     // the values that the analysis writes to the variables and pointers of a position, which no component reads
     case class PositionDependency(pos: Option[Position]) extends Dependency:

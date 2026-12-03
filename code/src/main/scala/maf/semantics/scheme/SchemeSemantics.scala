@@ -9,7 +9,7 @@ import maf.syntax.scheme.*
 import maf.util.*
 
 trait SchemeSemantics:
-    this: SchemeDomain with SchemeModFLocalSensitivity =>
+    this: SchemeDomain & SchemeModFLocalSensitivity =>
 
     import Monad._
     import MonadJoin._
@@ -61,7 +61,7 @@ trait SchemeSemantics:
 
     def eval(exp: Exp): A[Val] = exp match
         case vlu: SchemeValue           => evalLiteralValue(vlu)
-        case lam: Lam                   => evalLambda(lam)
+        case lam: Lam @unchecked        => evalLambda(lam)
         case SchemeVar(id)              => evalVariable(id)
         case SchemeBegin(eps, _)        => evalSequence(eps)
         case SchemeIf(prd, thn, alt, _) => evalIf(prd, thn, alt)

@@ -56,7 +56,7 @@ object Lattice:
     def apply[L: Lattice]: Lattice[L] = implicitly
 
     class SetLattice[A: Show] extends Lattice[Set[A]]:
-        def show(x: Set[A]): String = "{" ++ x.map(Show[A].show _).mkString(",") ++ "}"
+        def show(x: Set[A]): String = "{" ++ x.map(Show[A].show).mkString(",") ++ "}"
         def top = throw LatticeTopUndefined
         def bottom: Set[A] = Set.empty
         def join(x: Set[A], y: => Set[A]): Set[A] = x.union(y)

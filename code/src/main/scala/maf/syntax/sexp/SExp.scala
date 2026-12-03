@@ -14,7 +14,7 @@ object Value:
     case class Integer(value: BigInt) extends Value:
         override def toString = value.toString
     case class Real(value: Double) extends Value:
-        override def toString = f"$value%e".replace(",", ".").nn // Might not preserve full precision, but will be in a Scheme-compatible format
+        override def toString: SString = f"$value%e".replace(",", ".").nn // Might not preserve full precision, but will be in a Scheme-compatible format
     case class Boolean(value: SBoolean) extends Value:
         override def toString = if value then "#t" else "#f"
     case class Character(value: Char) extends Value:

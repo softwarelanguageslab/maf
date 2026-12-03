@@ -174,5 +174,5 @@ trait PerformanceEvaluation:
             def reportFailure(cause: Throwable): Unit = throw cause
         measureBenchmarks(timeoutFast, failFast)
         printResults()
-        exportCSV(path, format _)
-        exportCSV(path + "-stddev", formatStddev _)
+        exportCSV(path, format)
+        exportCSV(path + "-stddev", formatStddev)

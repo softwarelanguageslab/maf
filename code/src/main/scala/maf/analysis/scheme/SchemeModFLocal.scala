@@ -191,7 +191,7 @@ abstract class SchemeModFLocal extends Analysis[SchemeExp[Named] & Preluded] wit
 
 
 trait SchemeModFLocalAnalysisResults extends SchemeModFLocal with AnalysisResults[SchemeExp[Named] & Preluded]:
-    this: SchemeModFLocalSensitivity with SchemeDomain =>
+    this: SchemeModFLocalSensitivity & SchemeDomain =>
 
     // the values that the analysis writes to the variables and pointers of a position, which no component reads
     case class PositionDependency(pos: Option[Position]) extends Dependency:

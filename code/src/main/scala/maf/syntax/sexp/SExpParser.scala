@@ -246,7 +246,7 @@ object SExpParser extends TokenParsers:
     }
 
     /** Parses a quote token `p` followed by an expression, and builds the quoted form from the expression, the position of `p` and the entire position */
-    def withQuote(source: Source)(p: Parser[_], make: (SExp, Option[Position], Option[Position]) => SExp) = Parser { in =>
+    def withQuote(source: Source)(p: Parser[?], make: (SExp, Option[Position], Option[Position]) => SExp) = Parser { in =>
         p(in) match
             case Success(_, afterQuote) =>
                 exp(source)(afterQuote) match

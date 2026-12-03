@@ -763,9 +763,9 @@ class ModularSchemeLattice[A <: Address, S: StringLattice, B: BoolLattice, I: In
     val schemeLattice: SchemeLattice[L, A] = new SchemeLattice[L, A] { lat =>
         def level(x: L): scala.Int = x.keys.map(key => x.getAbstract(key).map(key.lattice.level(_)).foldLeft(1)(_ * _)).foldLeft(1)(_ * _)
         def show(x: L): String = x.toString /* TODO[easy]: implement better */
-        def isTrue(x: L): Boolean = x.elements[Value].foldMap(Value.isTrue(_))(boolOrMonoid)
-        def isFalse(x: L): Boolean = x.elements[Value].foldMap(Value.isFalse(_))(boolOrMonoid)
-        def isBoolean(x: L): Boolean = x.elements[Value].foldMap(Value.isBoolean(_))(boolOrMonoid)
+        def isTrue(x: L): Boolean = x.elements[Value].foldMap(Value.isTrue(_))(using boolOrMonoid)
+        def isFalse(x: L): Boolean = x.elements[Value].foldMap(Value.isFalse(_))(using boolOrMonoid)
+        def isBoolean(x: L): Boolean = x.elements[Value].foldMap(Value.isBoolean(_))(using boolOrMonoid)
 
         def op(op: SchemeOp)(args: List[L]): MayFail[L, Error] =
             def fold(argsToProcess: List[L], argsvRev: List[Value]): MayFail[L, Error] = argsToProcess match
@@ -831,7 +831,7 @@ class ModularSchemeLattice[A <: Address, S: StringLattice, B: BoolLattice, I: In
                     }
                 case _ => BoolLattice[B2].top
             }
-        def refs(x: L): Set[Address] = x.elements[Value].foldMap(x => Value.refs(x))(setMonoid) // TODO: put in HMap lattice
+        def refs(x: L): Set[Address] = x.elements[Value].foldMap(x => Value.refs(x))(using setMonoid) // TODO: put in HMap lattice
         def eq(xs: L, ys: L)(comparePtr: MaybeEq[A]): L = // TODO: put in HMap lattice
             xs.elements[Value].foldMap { x =>
                 ys.elements[Value].foldMap { y =>

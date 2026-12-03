@@ -5,6 +5,8 @@ import maf.util.ColouredFormatting.markInfo
 import java.text.SimpleDateFormat
 import java.util.*
 
+import scala.compiletime.uninitialized
+
 object Timeout:
     import scala.concurrent.duration.Duration
 
@@ -35,7 +37,7 @@ object Timer:
 // Simple timer that can be used to print time intervals.
 object SimpleTimer:
 
-    var time: Long = _
+    var time: Long = uninitialized
 
     private def out(time: Long): Unit = println(markInfo(s"${time/1000000}ms passed."))
 

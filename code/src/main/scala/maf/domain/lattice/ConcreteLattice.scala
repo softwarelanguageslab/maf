@@ -101,7 +101,7 @@ class ConcreteLattice:
                             })
                             .flatten)
                             .foldLeft(bottom)((s1, s2) => join(s1, s2))
-                    )(stringConcrete)
+                    )(using stringConcrete)
             def ref[I2: IntLattice, C2: CharLattice](s: S, i: I2): C2 = s match
                 case Values(bot) if bot.isEmpty => CharLattice[C2].bottom
                 case Top                        => CharLattice[C2].top
@@ -263,7 +263,7 @@ class ConcreteLattice:
                 c1.foldMap(char1 => c2.foldMap(char2 => BoolLattice[B2].inject(char1.toUpper < char2.toUpper)))
             }
         }
-        implicit val symConcrete: SymbolLattice[Sym] = new BaseInstance[String]("Sym")(SchemeShow.symShow) with SymbolLattice[Sym] {
+        implicit val symConcrete: SymbolLattice[Sym] = new BaseInstance[String]("Sym")(using SchemeShow.symShow) with SymbolLattice[Sym] {
             def level(s: Sym): Int = ???
             def inject(x: String): Sym = makeValues(Set(x))
             def toString[S2: StringLattice](s: Sym): S2 = s.foldMap(s => StringLattice[S2].inject(s))

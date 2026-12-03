@@ -27,7 +27,7 @@ object SchemeSoundnessTests:
 
 trait SchemeSoundnessTests extends SchemeBenchmarkTests:
     // analysis must support basic Scheme semantics
-    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] with SchemeDomain
+    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] & SchemeDomain
     // the analysis that is used to analyse the programs
     def name: String
     def analysis: Analysis
@@ -168,7 +168,7 @@ trait SchemeSoundnessTests extends SchemeBenchmarkTests:
     def parseProgram(txt: String, benchmark: String): SchemeExp[Named] & Preluded
 
     def onBenchmark(benchmark: Benchmark): Unit =
-        property(s"Analysis of $benchmark using $name is sound.", testTags(benchmark): _*) {
+        property(s"Analysis of $benchmark using $name is sound.", testTags(benchmark)*) {
             // load the benchmark program
             val content = Reader.loadFile(benchmark)
             val program = parseProgram(content, benchmark)

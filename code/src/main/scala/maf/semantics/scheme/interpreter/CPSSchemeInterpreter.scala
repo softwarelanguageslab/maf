@@ -7,6 +7,7 @@ import maf.syntax.scheme.*
 import maf.syntax.scheme.transformations.Preluded
 import maf.util.Timeout
 
+import scala.compiletime.uninitialized
 import scala.concurrent.TimeoutException
 
 class CPSSchemeInterpreter(
@@ -17,7 +18,7 @@ class CPSSchemeInterpreter(
     with ConcreteSchemePrimitives:
 
     // Note that this variable makes concurrent uses of `run` not thread safe.
-    var state: State = _
+    var state: State = uninitialized
 
     protected def next(st: State): Either[Value, State] = st match
         case Step(exp, env, cc) => Right(eval(exp, env, cc))
@@ -48,6 +49,7 @@ class CPSSchemeInterpreter(
                         cc != EndC()
                     do ()
                     msg += "\n **********"
+                    System.err.nn.println(msg)
                 throw e
 
     /* ************************* */
@@ -116,7 +118,7 @@ class CPSSchemeInterpreter(
         case SchemeBegin(first :: rest, _)                 => Step(first, env, BegC(rest, env, cc))
         case call @ SchemeFuncall(f, args, _)              => Step(f, env, FunC(args, env, call, cc))
         case SchemeIf(cond, cons, alt, _)                  => Step(cond, env, IffC(cons, alt, env, cc))
-        case lambda: SchemeLambdaExp[Mutation | Named]     => Kont(Value.Clo(lambda, env), cc)
+        case lambda: SchemeLambdaExp[Mutation | Named] @unchecked => Kont(Value.Clo(lambda, env), cc)
         case SchemeLet(Nil, body, pos)                     => Step(SchemeBegin(body, pos), env, cc)
         case let @ SchemeLet((_, e) :: rest, _, _)         => Step(e, env, LetC(rest, env, Nil, let, cc))
         case SchemeLetrec(Nil, body, pos)                  => Step(SchemeBegin(body, pos), env, cc)

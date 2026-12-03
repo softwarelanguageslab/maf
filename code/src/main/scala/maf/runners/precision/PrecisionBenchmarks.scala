@@ -18,7 +18,7 @@ import scala.annotation.unused
 abstract class PrecisionBenchmarks[Num: IntLattice, Rea: RealLattice, Bln: BoolLattice, Chr: CharLattice, Str: StringLattice, Smb: SymbolLattice]:
 
     type Benchmark = String
-    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] with ModularSchemeDomain {
+    type Analysis = AnalysisResults[SchemeExp[Named] & Preluded] & ModularSchemeDomain {
         val modularLatticeWrapper: ModularSchemeLatticeWrapper {
             val modularLattice: ModularSchemeLattice[Address, Str, Bln, Num, Rea, Chr, Smb]
         }

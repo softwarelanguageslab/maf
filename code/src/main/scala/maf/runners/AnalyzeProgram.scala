@@ -9,7 +9,7 @@ import maf.syntax.scheme.*
 import maf.syntax.scheme.transformations.{Preluded, SchemeMutableVarBoxer, SchemePrelude}
 import maf.util.{Timeout, Timer}
 
-object AnalyzeProgram extends App:
+object AnalyzeProgram:
 
     enum AnalysisResult:
         case Terminated(iterationCount: Int, time: Long)
@@ -34,10 +34,11 @@ object AnalyzeProgram extends App:
         else
             AnalysisResult.TimedOut
 
-    analyze("test/R5RS/gabriel/boyer.scm") match
-        case AnalysisResult.Terminated(iterations, timeMs) =>
-            println("*** Analysis terminated ***")
-            println(s"-> iterations: $iterations")
-            println(s"-> time: ${timeMs}ms")
-        case AnalysisResult.TimedOut =>
-            println("*** Analysis timed out ***")
+    def main(args: Array[String]): Unit =
+        analyze("test/R5RS/gabriel/boyer.scm") match
+            case AnalysisResult.Terminated(iterations, timeMs) =>
+                println("*** Analysis terminated ***")
+                println(s"-> iterations: $iterations")
+                println(s"-> time: ${timeMs}ms")
+            case AnalysisResult.TimedOut =>
+                println("*** Analysis timed out ***")

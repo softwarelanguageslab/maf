@@ -52,7 +52,7 @@ class TopDownBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialB
     def onBenchmark(benchmark: Benchmark): Unit =
         for (name, anl) <- analyses do
             val tags = if isSlow(name, benchmark) then Seq(SlowTest) else Seq()
-            property(s"TD computes the same solution as FIFO for $name on $benchmark", tags: _*) {
+            property(s"TD computes the same solution as FIFO for $name on $benchmark", tags*) {
                 val prg = parseProgram(benchmark)
                 val fifo = anl.analyze(prg, FIFOWorklistAlgorithm, Timeout.start(Duration(20, SECONDS)))
                 assume(fifo.finished, "FIFO timed out")

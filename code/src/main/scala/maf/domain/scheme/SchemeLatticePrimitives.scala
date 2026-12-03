@@ -212,7 +212,7 @@ class SchemeLatticePrimitives[V, A <: Address](implicit override val schemeLatti
             def call[M[_]: PrimM](fpos: SchemeExp[Any], x: V, y: V) =
                 for
                     aeq <- PrimM[M].addrEq // analysis determines how equality between 2 addrs is done
-                    res <- PrimM[M] inject (lat.eq(x, y)(aeq))
+                    res <- PrimM[M].inject(lat.eq(x, y)(aeq))
                 yield res
         case object `error` extends SchemePrim1("error"):
             def call[M[_]: PrimM](fpos: SchemeExp[Any], x: V): M[V] =

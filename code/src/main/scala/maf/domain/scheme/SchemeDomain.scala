@@ -59,7 +59,7 @@ object SchemeTypeDomain extends ModularSchemeLatticeWrapper:
     type Sym = Type.Sym
     // make the scheme lattice
     final val modularLattice = new ModularSchemeLattice
-    final val primitives = new SchemeLatticePrimitives()(modularLattice.schemeLattice)
+    final val primitives = new SchemeLatticePrimitives()(using modularLattice.schemeLattice)
 
 trait SchemeTypeDomain extends ModularSchemeDomain:
     val modularLatticeWrapper = SchemeTypeDomain
@@ -79,7 +79,7 @@ object SchemeConstantPropagationDomain extends ModularSchemeLatticeWrapper:
     type Sym = ConstantPropagation.Sym
     // make the scheme lattice
     final val modularLattice = new ModularSchemeLattice
-    final val primitives = new SchemeLatticePrimitives()(modularLattice.schemeLattice)
+    final val primitives = new SchemeLatticePrimitives()(using modularLattice.schemeLattice)
 
 trait SchemeConstantPropagationDomain extends ModularSchemeDomain:
     val modularLatticeWrapper = SchemeConstantPropagationDomain
@@ -100,7 +100,7 @@ object SchemePowersetDomain extends ModularSchemeLatticeWrapper:
     type Sym = Concrete.Sym
     // make the scheme lattice
     final val modularLattice = new ModularSchemeLattice
-    final val primitives = new SchemeLatticePrimitives()(modularLattice.schemeLattice)
+    final val primitives = new SchemeLatticePrimitives()(using modularLattice.schemeLattice)
 
 trait SchemePowersetDomain extends ModularSchemeDomain:
     val modularLatticeWrapper = SchemePowersetDomain
@@ -119,7 +119,7 @@ class SchemeBoundedDomainWrapper(val bound: Int) extends ModularSchemeLatticeWra
     type C = bounded.C
     type Sym = bounded.Sym
     final val modularLattice = new ModularSchemeLattice
-    final val primitives = new SchemeLatticePrimitives()(modularLattice.schemeLattice)
+    final val primitives = new SchemeLatticePrimitives()(using modularLattice.schemeLattice)
 
 trait SchemeBoundedDomain(bound: Int) extends ModularSchemeDomain:
     val modularLatticeWrapper = new SchemeBoundedDomainWrapper(bound)
