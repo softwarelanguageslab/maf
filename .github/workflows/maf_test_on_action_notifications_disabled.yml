@@ -13,11 +13,15 @@ jobs:
     steps:
       # Check out the GitHub repository.
       - name: Checkout the repository
-        uses: actions/checkout@v2
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Setup Z3 
         uses: pavpanchekha/setup-z3@0.2.0
         with: 
@@ -33,7 +37,7 @@ jobs:
           LOG_ENV: ci
           LOG_LOCATION: log-${{ github.sha }}
       - name: Upload log
-        uses: actions/upload-artifact@v2 
+        uses: actions/upload-artifact@v7
         with: 
           name: Test logging output 
           path: logs/log-${{ github.sha }}.txt

@@ -44,12 +44,16 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       # Check out the GitHub repository.
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Compile MAF
         run: sbt compile
   # The test-lattice job executes the lattice tests.
@@ -60,12 +64,16 @@ jobs:
     steps:
       # Check out the GitHub repository.
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Run lattice tests
         run: sbt "maf/testOnly maf.test.domain.scheme.*SchemeLatticeTests"
       # If failed, update the Slack notification.
@@ -87,12 +95,16 @@ jobs:
     steps:
       # Check out the GitHub repository.
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Run R5RS tests
         run: sbt "maf/testOnly *R5RSCorrectnessTests"
       # If failed, update the Slack notification.
@@ -113,12 +125,16 @@ jobs:
     needs: compile
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Run parser tests
         run: sbt "maf/testOnly maf.test.syntax.scheme.SchemeParserTests"
       # If failed, update the Slack notification.
@@ -139,12 +155,16 @@ jobs:
     needs: compile
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Run interpreter tests
         run: sbt "maf/testOnly maf.test.semantics.scheme.InterpreterTests"
       # If failed, update the Slack notification.
@@ -170,12 +190,16 @@ jobs:
         test_class: [ SchemeModFLocalTestsA, SchemeModFADITests, SchemeModFLocalFSInsensitiveSoundnessTests, SchemeModFLocalFSCallSiteSensitiveSoundnessTests ]
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Run soundness tests
         run: sbt "maf/testOnly maf.test.analysis.scheme.${{ matrix.test_class }}"
         env: 

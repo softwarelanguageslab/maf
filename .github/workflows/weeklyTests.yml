@@ -24,12 +24,16 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       # Check out the GitHub repository.
       - name: Checkout the repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       # Compile the code.
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v10
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          java-version: openjdk@1.15
+          distribution: temurin
+          java-version: '17' # Scala 3.8 and later require JDK 17 or higher
+          cache: sbt
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
       - name: Compile MAF
         run: sbt compile
       # Run _all_ tests in the repository.
