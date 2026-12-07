@@ -101,11 +101,7 @@ private abstract class WRTSolver(restamp: Boolean) extends Solver with EffectTra
         def spawn(other: Component): Unit = if !time.contains(other) then solveComponent(other)
         def get(dep: Dependency): dep.Value = value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
-            val old = value(dep)
-            val upd = dep.lattice.join(old, vlu)
-            if upd != old then
-                setValue(dep, upd)
-                for cmp <- readers(dep) do worklist += time(cmp) -> cmp
+            if joinValue(dep, vlu) then for cmp <- readers(dep) do worklist += time(cmp) -> cmp
 
     /** Analyzes the components in the worklist until it is empty or the timeout is reached (after spawning the initial component, the first time). */
     def solve(timeout: Timeout.T): Unit =

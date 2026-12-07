@@ -81,7 +81,7 @@ abstract class SchemeModFADI extends Analysis[SchemeExp[Named] & Preluded] with 
         given lattice: Lattice[Set[Res]] = resultLattice
 
     // a set of results subsumes another one if each result of the latter is subsumed by a result of the former
-    lazy val resultLattice: Lattice[Set[Res]] = Lattice.SubsumptionSetLattice[Res] { case ((v1, s1), (v2, s2)) =>
+    lazy val resultLattice: Lattice.SubsumptionSetLattice[Res] = Lattice.SubsumptionSetLattice[Res] { case ((v1, s1), (v2, s2)) =>
         lattice.subsumes(v1, v2) && s1.subsumes(s2)
     }
 
@@ -180,7 +180,8 @@ abstract class SchemeModFADI extends Analysis[SchemeExp[Named] & Preluded] with 
     //
 
     def analyzeComponent(cmp: Component, anl: Anl): Unit =
-        anl.set(ResultDependency(cmp), eval(cmp.exp)(anl, cmp.env, cmp.sto, cmp.ctx, cmp.krs))
+        // (the results of different paths can subsume one another, so they are reduced first; see `AnalysisState.set`)
+        anl.set(ResultDependency(cmp), resultLattice.reduce(eval(cmp.exp)(anl, cmp.env, cmp.sto, cmp.ctx, cmp.krs)))
 
 
 trait SchemeModFADIAnalysisResults extends SchemeModFADI with AnalysisResults[SchemeExp[Named] & Preluded]:

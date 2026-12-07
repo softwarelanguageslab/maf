@@ -76,9 +76,9 @@ object Lattice:
         def show(x: Set[A]): String = x.mkString("{", ",", "}")
         def top = throw LatticeTopUndefined
         def bottom: Set[A] = Set.empty
-        def join(x: Set[A], y: => Set[A]): Set[A] =
-            val xy = x ++ y
-            xy.filterNot(a => xy.exists(b => b != a && elementSubsumes(b, a) && !elementSubsumes(a, b)))
+        def join(x: Set[A], y: => Set[A]): Set[A] = reduce(x ++ y)
+        /** Removes the elements of `x` that another element of `x` strictly subsumes, which gives the join of `x` with bottom. */
+        def reduce(x: Set[A]): Set[A] = x.filterNot(a => x.exists(b => b != a && elementSubsumes(b, a) && !elementSubsumes(a, b)))
         // (checking for equality first is faster when the elements share their parts)
         def subsumes(x: Set[A], y: => Set[A]): Boolean = y.forall(b => x.exists(a => a == b || elementSubsumes(a, b)))
         def eql[B: BoolLattice](x: Set[A], y: Set[A]) = ???

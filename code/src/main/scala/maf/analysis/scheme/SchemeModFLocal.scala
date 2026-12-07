@@ -76,7 +76,7 @@ abstract class SchemeModFLocal extends Analysis[SchemeExp[Named] & Preluded] wit
         given lattice: Lattice[Set[Res]] = resultLattice
 
     // a set of results subsumes another one if each result of the latter is subsumed by a result of the former
-    lazy val resultLattice: Lattice[Set[Res]] = Lattice.SubsumptionSetLattice[Res] { case ((v1, d1, u1, a1), (v2, d2, u2, a2)) =>
+    lazy val resultLattice: Lattice.SubsumptionSetLattice[Res] = Lattice.SubsumptionSetLattice[Res] { case ((v1, d1, u1, a1), (v2, d2, u2, a2)) =>
         lattice.subsumes(v1, v2) && d1.subsumes(d2) && u2.subsetOf(u1) && a2.subsetOf(a1)
     }
 
@@ -187,7 +187,8 @@ abstract class SchemeModFLocal extends Analysis[SchemeExp[Named] & Preluded] wit
     //
 
     def analyzeComponent(cmp: Component, anl: Anl): Unit =
-        anl.set(ResultDependency(cmp), eval(cmp.exp)(anl, cmp.env, cmp.sto, cmp.ctx))
+        // (the results of different paths can subsume one another, so they are reduced first; see `AnalysisState.set`)
+        anl.set(ResultDependency(cmp), resultLattice.reduce(eval(cmp.exp)(anl, cmp.env, cmp.sto, cmp.ctx)))
 
 
 trait SchemeModFLocalAnalysisResults extends SchemeModFLocal with AnalysisResults[SchemeExp[Named] & Preluded]:

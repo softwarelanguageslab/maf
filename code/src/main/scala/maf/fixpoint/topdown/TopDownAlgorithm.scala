@@ -88,11 +88,7 @@ private abstract class TopDownSolver extends Solver with EffectTracking with Val
         def spawn(other: Component): Unit = solveComponent(other)
         def get(dep: Dependency): dep.Value = value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
-            val old = value(dep)
-            val upd = dep.lattice.join(old, vlu)
-            if upd != old then
-                setValue(dep, upd)
-                destabilize(readers(dep))
+            if joinValue(dep, vlu) then destabilize(readers(dep))
 
     /** Solves the initial component (ignoring the timeout). */
     def solve(timeout: Timeout.T): Unit = solveComponent(initial)

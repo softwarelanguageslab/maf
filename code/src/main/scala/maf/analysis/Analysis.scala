@@ -42,7 +42,10 @@ trait Analysis[-Expr <: Expression]:
         /** Returns the value of the given dependency, which the analyzed component therefore depends on. */
         def get(dep: Dependency): dep.Value
 
-        /** Updates the given dependency with the given value. */
+        /**
+         * Updates the given dependency with the given value, which its join with bottom must leave unchanged (as a fixpoint algorithm can skip that
+         * join when the dependency has no value yet).
+         */
         def set(dep: Dependency, vlu: dep.Value): Unit
 
     /** Analyzes the given component, accessing the global analysis state only through the given analysis state. */

@@ -55,11 +55,7 @@ private abstract class WorklistSolver[W[_]: Worklist] extends Solver with Effect
                 addToWorklist(other)
         def get(dep: Dependency): dep.Value = value(dep)
         def set(dep: Dependency, vlu: dep.Value): Unit =
-            val old = value(dep)
-            val upd = dep.lattice.join(old, vlu)
-            if upd != old then
-                setValue(dep, upd)
-                readers(dep).foreach(addToWorklist)
+            if joinValue(dep, vlu) then readers(dep).foreach(addToWorklist)
 
     /** Analyzes the components in the worklist until it is empty or the timeout is reached (after spawning the initial component, the first time). */
     def solve(timeout: Timeout.T): Unit =
