@@ -7,7 +7,7 @@ import maf.domain.lattice.Lattice
 import maf.domain.scheme.SchemeDomain
 import maf.fixpoint.*
 import maf.fixpoint.topdown.TopDownAlgorithm
-import maf.fixpoint.worklist.FIFOWorklistAlgorithm
+import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, WRTAlgorithm}
 import maf.runners.SchemeAnalyses
 import maf.syntax.{Expression, Position, Source}
 import maf.syntax.scheme.*
@@ -25,8 +25,11 @@ object Solution:
     def apply(solver: Solver): Solution =
         Solution(solver.components.toSet, solver.dependencies.toList.map(dep => dep -> solver.value(dep)).toMap)
 
-/** Checks that TD computes the same solutions as FIFO for the Scheme analyses. */
-class TopDownBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialBenchmarks:
+    /** The fixpoint algorithms that the tests check against FIFO, by their names. */
+    val algorithms: List[(String, FixpointAlgorithm)] = List("TD" -> TopDownAlgorithm, "WRT" -> WRTAlgorithm)
+
+/** Checks that TD and WRT compute the same solutions as FIFO for the Scheme analyses. */
+class SolutionBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialBenchmarks:
     type Anl = AnalysisResults[SchemeExp[Named] & Preluded] & SchemeDomain
 
     def analyses: List[(String, Anl)] =
@@ -50,13 +53,13 @@ class TopDownBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialB
         Solution(components, values.filterNot((dep, _) => dep.toString.startsWith("PositionDependency(")) ++ positions)
 
     def onBenchmark(benchmark: Benchmark): Unit =
-        for (name, anl) <- analyses do
+        for (name, anl) <- analyses; (algName, alg) <- Solution.algorithms do
             val tags = if isSlow(name, benchmark) then Seq(SlowTest) else Seq()
-            property(s"TD computes the same solution as FIFO for $name on $benchmark", tags*) {
+            property(s"$algName computes the same solution as FIFO for $name on $benchmark", tags*) {
                 val prg = parseProgram(benchmark)
                 val fifo = anl.analyze(prg, FIFOWorklistAlgorithm, Timeout.start(Duration(20, SECONDS)))
                 assume(fifo.finished, "FIFO timed out")
-                assert(solution(anl)(anl.analyze(prg, TopDownAlgorithm)) == solution(anl)(fifo))
+                assert(solution(anl)(anl.analyze(prg, alg)) == solution(anl)(fifo))
             }
 
 /** A program of the test analyses: the number of its components. */
@@ -113,18 +116,19 @@ class AbandoningAnalysis extends Analysis[TestProgram]:
             state.set(Global("size"), Set(1))
             state.set(Global("in"), Set(5))
 
-/** Checks that TD computes the same solutions as FIFO for the test analyses. */
-class TopDownTests extends AnyPropSpec:
-    def check(anl: Analysis[TestProgram], prg: TestProgram): Assertion =
-        assert(Solution(anl.analyze(prg, TopDownAlgorithm)) == Solution(anl.analyze(prg, FIFOWorklistAlgorithm)))
+/** Checks that TD and WRT compute the same solutions as FIFO for the test analyses. */
+class SolutionTests extends AnyPropSpec:
+    def check(anl: Analysis[TestProgram], prg: TestProgram, alg: FixpointAlgorithm): Assertion =
+        assert(Solution(anl.analyze(prg, alg)) == Solution(anl.analyze(prg, FIFOWorklistAlgorithm)))
 
-    property("TD computes the same solution as FIFO for the test analysis") {
-        for size <- List(1, 2, 10, 100, 1000) do check(TestAnalysis(), TestProgram(size))
-    }
+    for (name, alg) <- Solution.algorithms do
+        property(s"$name computes the same solution as FIFO for the test analysis") {
+            for size <- List(1, 2, 10, 100, 1000) do check(TestAnalysis(), TestProgram(size), alg)
+        }
 
-    property("TD and FIFO leave out the components that are no longer spawned, and the dependencies that only these wrote") {
-        val anl = AbandoningAnalysis()
-        check(anl, TestProgram(0))
-        val td = anl.analyze(TestProgram(0), TopDownAlgorithm)
-        assert(!td.components.contains(anl.Component.Sub(0)) && !td.dependencies.contains(anl.Result(0)))
-    }
+        property(s"$name and FIFO leave out the components that are no longer spawned, and the dependencies that only these wrote") {
+            val anl = AbandoningAnalysis()
+            check(anl, TestProgram(0), alg)
+            val solver = anl.analyze(TestProgram(0), alg)
+            assert(!solver.components.contains(anl.Component.Sub(0)) && !solver.dependencies.contains(anl.Result(0)))
+        }

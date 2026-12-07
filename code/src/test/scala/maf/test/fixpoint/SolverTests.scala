@@ -2,7 +2,7 @@ package maf.test.fixpoint
 
 import maf.fixpoint.*
 import maf.fixpoint.topdown.TopDownAlgorithm
-import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, LIFOWorklistAlgorithm, RandomWorklistAlgorithm}
+import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, LIFOWorklistAlgorithm, RandomWorklistAlgorithm, WRTAlgorithm}
 
 import org.scalatest.propspec.AnyPropSpec
 
@@ -16,7 +16,13 @@ class CountingAnalysis extends TestAnalysis:
 /** Checks what every solver provides, for each of the fixpoint algorithms. */
 class SolverTests extends AnyPropSpec:
     val algorithms: List[(String, FixpointAlgorithm)] =
-        List("FIFO" -> FIFOWorklistAlgorithm, "LIFO" -> LIFOWorklistAlgorithm, "random" -> RandomWorklistAlgorithm, "TD" -> TopDownAlgorithm)
+        List(
+          "FIFO" -> FIFOWorklistAlgorithm,
+          "LIFO" -> LIFOWorklistAlgorithm,
+          "random" -> RandomWorklistAlgorithm,
+          "TD" -> TopDownAlgorithm,
+          "WRT" -> WRTAlgorithm
+        )
 
     // a solver that analyzed a component without `Solver.analyzeComponent` would not count it
     for (name, alg) <- algorithms do
