@@ -2,7 +2,7 @@ package maf.test.fixpoint
 
 import maf.fixpoint.*
 import maf.fixpoint.topdown.TopDownAlgorithm
-import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, LIFOWorklistAlgorithm, RandomWorklistAlgorithm, WRTAlgorithm}
+import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, LIFOWorklistAlgorithm, RandomWorklistAlgorithm, WDFSAlgorithm, WRTAlgorithm}
 
 import org.scalatest.propspec.AnyPropSpec
 
@@ -21,7 +21,8 @@ class SolverTests extends AnyPropSpec:
           "LIFO" -> LIFOWorklistAlgorithm,
           "random" -> RandomWorklistAlgorithm,
           "TD" -> TopDownAlgorithm,
-          "WRT" -> WRTAlgorithm
+          "WRT" -> WRTAlgorithm,
+          "WDFS" -> WDFSAlgorithm
         )
 
     // a solver that analyzed a component without `Solver.analyzeComponent` would not count it

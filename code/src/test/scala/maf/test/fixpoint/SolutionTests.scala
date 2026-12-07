@@ -7,7 +7,7 @@ import maf.domain.lattice.Lattice
 import maf.domain.scheme.SchemeDomain
 import maf.fixpoint.*
 import maf.fixpoint.topdown.TopDownAlgorithm
-import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, WRTAlgorithm}
+import maf.fixpoint.worklist.{FIFOWorklistAlgorithm, WDFSAlgorithm, WRTAlgorithm}
 import maf.runners.SchemeAnalyses
 import maf.syntax.{Expression, Position, Source}
 import maf.syntax.scheme.*
@@ -26,9 +26,9 @@ object Solution:
         Solution(solver.components.toSet, solver.dependencies.toList.map(dep => dep -> solver.value(dep)).toMap)
 
     /** The fixpoint algorithms that the tests check against FIFO, by their names. */
-    val algorithms: List[(String, FixpointAlgorithm)] = List("TD" -> TopDownAlgorithm, "WRT" -> WRTAlgorithm)
+    val algorithms: List[(String, FixpointAlgorithm)] = List("TD" -> TopDownAlgorithm, "WRT" -> WRTAlgorithm, "WDFS" -> WDFSAlgorithm)
 
-/** Checks that TD and WRT compute the same solutions as FIFO for the Scheme analyses. */
+/** Checks that TD, WRT and WDFS compute the same solutions as FIFO for the Scheme analyses. */
 class SolutionBenchmarkTests extends SchemeBenchmarkTests with VariousSequentialBenchmarks:
     type Anl = AnalysisResults[SchemeExp[Named] & Preluded] & SchemeDomain
 
@@ -116,7 +116,7 @@ class AbandoningAnalysis extends Analysis[TestProgram]:
             state.set(Global("size"), Set(1))
             state.set(Global("in"), Set(5))
 
-/** Checks that TD and WRT compute the same solutions as FIFO for the test analyses. */
+/** Checks that TD, WRT and WDFS compute the same solutions as FIFO for the test analyses. */
 class SolutionTests extends AnyPropSpec:
     def check(anl: Analysis[TestProgram], prg: TestProgram, alg: FixpointAlgorithm): Assertion =
         assert(Solution(anl.analyze(prg, alg)) == Solution(anl.analyze(prg, FIFOWorklistAlgorithm)))

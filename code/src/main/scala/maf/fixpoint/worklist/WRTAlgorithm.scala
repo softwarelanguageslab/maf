@@ -30,23 +30,38 @@ import maf.util.Timeout
  */
 object WRTAlgorithm extends FixpointAlgorithm:
     def solver[P <: Expression](anl: Analysis[P], prg: P): Solver.Of[anl.type] =
-        new WRTSolver:
+        new WRTSolver(restamp = true):
             type E = P
             type A = anl.type
             val analysis: A = anl
             val program: E = prg
 
 /**
- * A solver that uses WRT. Its analysis and program are only set after its initialization (see `WRTAlgorithm.solver`), so its initialization cannot
- * access them, nor the initial component: `solve` spawns the initial component, the first time.
+ * The variant WDFS of WRT (see `WRTAlgorithm`), in which a component only gets a time stamp when it is spawned for the first time, instead of
+ * whenever it is analyzed. Its worklist therefore orders the components by when they were spawned for the first time, which the recursion does in a
+ * depth-first order. Fecht and Seidl find this a reasonable order when the dependencies between components do not change, but recommend WRT, which
+ * seems more robust when they do.
  */
-private abstract class WRTSolver extends Solver with EffectTracking with ValueStorage:
+object WDFSAlgorithm extends FixpointAlgorithm:
+    def solver[P <: Expression](anl: Analysis[P], prg: P): Solver.Of[anl.type] =
+        new WRTSolver(restamp = false):
+            type E = P
+            type A = anl.type
+            val analysis: A = anl
+            val program: E = prg
+
+/**
+ * A solver that uses WRT, or WDFS if `restamp` is false (i.e., if a component does not get a new time stamp whenever it is analyzed, but only the
+ * first time). Its analysis and program are only set after its initialization (see `WRTAlgorithm.solver`), so its initialization cannot access them,
+ * nor the initial component: `solve` spawns the initial component, the first time.
+ */
+private abstract class WRTSolver(restamp: Boolean) extends Solver with EffectTracking with ValueStorage:
     import analysis.{Component, Dependency}
 
     /** The latest time stamp (time stamps start from 1). */
     private var lastTime: Int = 0
 
-    /** The time stamp of every component that was spawned, which its latest analysis got when it started. */
+    /** The time stamp of every component that was spawned, which it got when its latest analysis started (or its first one, if not `restamp`). */
     private var time: Map[Component, Int] = Map.empty
 
     /** The time stamps of the components that are being analyzed (i.e., the ones in the call stack), the latest one first. */
@@ -62,13 +77,14 @@ private abstract class WRTSolver extends Solver with EffectTracking with ValueSt
     private var timeout: Timeout.T = Timeout.none
 
     /**
-     * Analyzes `cmp` with a new time stamp. If another analysis is in progress, it then analyzes the components in the worklist whose time stamps are
-     * later than the one of the latest analysis in progress, before that analysis resumes.
+     * Analyzes `cmp`, with a new time stamp if `restamp` (or if it has none yet). If another analysis is in progress, it then analyzes the components
+     * in the worklist whose time stamps are later than the one of the latest analysis in progress, before that analysis resumes.
      */
     private def solveComponent(cmp: Component): Unit =
-        lastTime += 1
-        time += cmp -> lastTime
-        stack = lastTime :: stack
+        if restamp || !time.contains(cmp) then
+            lastTime += 1
+            time += cmp -> lastTime
+        stack = time(cmp) :: stack
         analyzeComponent(cmp, State)
         stack = stack.tail
         stack.headOption.foreach(solveWorklist)
