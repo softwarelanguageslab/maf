@@ -19,7 +19,9 @@ import maf.util.Timeout
  * does not read it, but needs it to be solved: it solves it right away (unless it is being solved already, as in case of recursion), so that e.g. the
  * result of a call is already computed when the caller reads it. So when a dependency changes, the components that read it become unstable, and
  * transitively the components that spawned them (instead of the ones that read them, as in TD), up to the ones that are being solved. These analyze
- * themselves again until they are stable, and therefore solve the unstable components that they spawn again, top-down.
+ * themselves again until they are stable, and therefore solve the unstable components that they spawn again, top-down. (The spawners that did not
+ * read the dependency would only have to solve these again, as the values that they read did not change, but doing only that saved few analyses,
+ * and no time, on the Scheme benchmarks.)
  *
  * When a component is analyzed again, the components that its previous analysis spawned are forgotten: the components that spawned a component are
  * the ones whose latest analysis spawned it (or whose analysis in progress did so far; see `EffectTracking`). A component that no component
